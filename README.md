@@ -1,3 +1,5 @@
+![MacBoard — 系统监控与 AI 余额一览](Docs/cover.png)
+
 # MacBoard · macOS 看板
 
 一个原生 SwiftUI 的 macOS 状态看板：CPU、GPU、内存、磁盘、网络、电池、进程，以及 DeepSeek、火山引擎、阿里百炼的 API 余额。
@@ -9,7 +11,7 @@
 
 ![dashboard](Docs/dashboard.png)
 
-> 截图中的主机名已脱敏，API 卡片为未配置状态。实际余额会在你自己的钥匙串凭据配置后显示。
+> 实际界面截图：主机名已脱敏，API 卡片为未配置状态。实际余额会在你自己的钥匙串凭据配置后显示。
 
 ## 下载安装
 
