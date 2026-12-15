@@ -1,13 +1,13 @@
 # 用 Agent 部署 MacBoard
 
-这份文档是给 **Claude Code / Codex / Cursor / 其他本地 Agent** 看的。目标是在用户的 Mac 上完成构建、安装和 API 凭据配置。
+这份文档是给 **Claude Code / Codex / Cursor / 其他本地 Agent** 看的。目标是在用户的 Mac 上完成安装和 API 凭据配置。**优先使用 Release DMG：绝大多数用户没有 Xcode，不应该为了安装一个 App 去装 Xcode。**
 
 ## 给 Agent 的 Prompt
 
 把下面整段复制给 Agent，按需替换路径即可：
 
 ```text
-你是一名 macOS 工程师。请在用户本机部署开源项目 MacBoard：
+你是一名 macOS 工程师。请在用户本机安装开源项目 MacBoard：
 https://github.com/northcity/MacBoard
 
 约束：
@@ -18,20 +18,20 @@ https://github.com/northcity/MacBoard
 5. 每一步都验证结果，失败时给出明确错误和修复建议，不要假装成功。
 
 步骤：
-1. 检查 `sw_vers`、`xcodebuild -version`、磁盘空间。要求 macOS 15+ 和 Xcode 16+。
-2. 将仓库 clone 到用户指定目录（默认 ~/Documents/MacBoard），不要覆盖已有目录。
-3. 构建 Release：
+1. 检查 sw_vers，要求 macOS 15+。
+2. 优先检查 GitHub Releases 是否提供 MacBoard DMG：
+   - 如果有 DMG 且用户没有 Xcode/不想构建：下载最新 DMG，挂载后把 MacBoard.app 复制到 /Applications（或 ~/Applications），不要要求用户安装 Xcode。
+   - 如果没有 DMG 或用户明确要源码：检查 xcodebuild -version（Xcode 16+），征得同意后再构建。
+3. 源码构建命令：
    xcodebuild -project MacBoard.xcodeproj -scheme MacBoard \
      -configuration Release -derivedDataPath build \
      CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" build
-4. 安装到 /Applications/MacBoard.app；如果没有写权限，安装到 ~/Applications。
-   使用 ditto，不要用 cp -R。安装后运行：
-   codesign --verify --deep --strict /Applications/MacBoard.app
-5. 启动应用。告诉用户：关闭主看板后悬浮球仍会保留，⌘⇧B 可显示/隐藏悬浮球。
+4. 安装后运行 codesign --verify --deep --strict 校验；启动应用。
+5. 告诉用户：关闭主看板后悬浮球仍会保留，⌘⇧B 可显示/隐藏悬浮球。
 6. 打开「设置 → API 凭据」，让用户填写自己的：
    - DeepSeek API Key
    - 火山引擎 IAM 子用户 AccessKey ID + Secret Access Key
-   - 阿里云 RAM 用户 AccessKey ID + Secret AccessKey
+   - 阿里云 RAM 用户 AccessKey ID + Secret Access Key
    若用户没有，按文档中的控制台路径引导；不要索要主账号密钥。
 7. 点击悬浮球刷新，确认显示 3/3；如果某家失败，检查权限、密钥是否配套、网络/代理。
 8. 最后汇报：安装路径、签名方式、悬浮球状态、还有哪些服务未配置。
@@ -39,7 +39,32 @@ https://github.com/northcity/MacBoard
 
 ## 手动步骤
 
-### 1. 环境
+### 方式 A：安装 Release（推荐，无需 Xcode）
+
+1. 打开 https://github.com/northcity/MacBoard/releases/latest
+2. 下载最新的 `MacBoard-*.dmg`
+3. 双击打开，把 **MacBoard** 拖进 Applications
+4. 首次打开后按下面「配置 API 余额」填写自己的 Key
+
+当前 v1.0.0 直链（随版本更新，建议用 latest 页面）：
+
+```
+https://github.com/northcity/MacBoard/releases/download/v1.0.0/MacBoard-1.0.0.dmg
+```
+
+如果 `/Applications` 没有写权限，可以拖到 `~/Applications`，或：
+
+```bash
+hdiutil attach ~/Downloads/MacBoard-1.0.0.dmg
+ditto /Volumes/MacBoard/MacBoard.app ~/Applications/MacBoard.app
+hdiutil detach /Volumes/MacBoard
+```
+
+Release 版本已 Developer ID 签名并通过 Apple 公证，支持 Apple Silicon 和 Intel，不需要 Xcode。
+
+### 方式 B：从源码构建（需要 Xcode）
+
+#### 1. 环境
 
 ```bash
 sw_vers
@@ -52,14 +77,14 @@ xcodebuild -version
 - Xcode 16+
 - 首次运行 Xcode 需要完成一次组件安装
 
-### 2. 获取源码
+#### 2. 获取源码
 
 ```bash
 git clone https://github.com/northcity/MacBoard.git
 cd MacBoard
 ```
 
-### 3. 构建
+#### 3. 构建
 
 ```bash
 xcodebuild \
@@ -78,7 +103,7 @@ xcodebuild \
 build/Build/Products/Release/MacBoard.app
 ```
 
-### 4. 安装
+#### 4. 安装
 
 ```bash
 rm -rf /Applications/MacBoard.app
@@ -96,7 +121,7 @@ ditto build/Build/Products/Release/MacBoard.app ~/Applications/MacBoard.app
 open ~/Applications/MacBoard.app
 ```
 
-### 5. 签名选择
+#### 5. 签名选择
 
 默认是 **ad-hoc 签名**，不需要 Apple Developer 账号，适合本地使用。缺点是每次重新构建签名可能变化，钥匙串可能重新询问。
 

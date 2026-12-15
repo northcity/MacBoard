@@ -3,12 +3,32 @@
 一个原生 SwiftUI 的 macOS 状态看板：CPU、GPU、内存、磁盘、网络、电池、进程，以及 DeepSeek、火山引擎、阿里百炼的 API 余额。
 
 [![GitHub stars](https://img.shields.io/github/stars/northcity/MacBoard?style=social)](https://github.com/northcity/MacBoard/stargazers)
+[![Release](https://img.shields.io/github/v/release/northcity/MacBoard)](https://github.com/northcity/MacBoard/releases/latest)
 
 > 如果这个项目对你有帮助，欢迎在 GitHub 点个 ⭐ Star，或分享给需要的朋友。
 
 ![dashboard](Docs/dashboard.png)
 
 > 截图中的主机名已脱敏，API 卡片为未配置状态。实际余额会在你自己的钥匙串凭据配置后显示。
+
+## 下载安装
+
+不想装 Xcode？直接到 [Releases](https://github.com/northcity/MacBoard/releases/latest) 下载最新 DMG：
+
+1. 打开 DMG，把 **MacBoard** 拖进 Applications
+2. 首次启动会显示看板，悬浮球默认开启
+3. 打开「设置 → API 凭据」，填入自己的 Key
+
+- 支持 macOS 15.0+
+- Universal 二进制（Apple Silicon + Intel）
+- 已用 Developer ID 签名并通过 Apple 公证
+- 安装包不包含任何 API Key
+
+## 环境要求
+
+- **直接安装**：macOS 15.0 或更高，无需 Xcode
+- **源码构建**：macOS 15.0 或更高 + Xcode 16 或更高
+- 可选：Apple Developer 账号（仅分发给别人或长期固定签名时需要）
 
 ## 功能
 
@@ -27,17 +47,11 @@
 
 所有系统指标都在本机采样，不上传。API 凭据只保存在 macOS 钥匙串。
 
-## 环境要求
-
-- macOS 15.0 或更高
-- Xcode 16 或更高（推荐当前稳定版）
-- 可选：Apple Developer 账号（默认 ad-hoc 签名不需要）
-
 应用未启用 App Sandbox，因为读取 IOKit、进程列表和 `nettop` 需要系统级访问。因此它不适合直接上架 Mac App Store。
 
-> 仓库目前只提供源码，没有预编译的 App/DMG；需要安装 Xcode 后构建。后续如果提供 Release，会放在 GitHub Releases。
+> Release 提供已签名、公证的 DMG；如果你想自己构建，见下一节。
 
-## 构建与安装
+## 从源码构建（可选）
 
 ```bash
 git clone https://github.com/northcity/MacBoard.git
