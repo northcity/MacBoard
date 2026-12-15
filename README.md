@@ -2,6 +2,10 @@
 
 一个原生 SwiftUI 的 macOS 状态看板：CPU、GPU、内存、磁盘、网络、电池、进程，以及 DeepSeek、火山引擎、阿里百炼的 API 余额。
 
+[![GitHub stars](https://img.shields.io/github/stars/northcity/MacBoard?style=social)](https://github.com/northcity/MacBoard/stargazers)
+
+> 如果这个项目对你有帮助，欢迎在 GitHub 点个 ⭐ Star，或分享给需要的朋友。
+
 ![dashboard](Docs/dashboard.png)
 
 > 截图中的主机名已脱敏，API 卡片为未配置状态。实际余额会在你自己的钥匙串凭据配置后显示。
@@ -204,6 +208,14 @@ macOS 会恢复上次的窗口状态。点击悬浮球里的窗口按钮，或�
 - 仓库不包含任何 API Key、AccessKey、SecretKey 或账号凭据。
 - 如果发现凭据泄露，请立即在对应云平台轮换，并检查钥匙串和本地配置文件。
 - 安全问题的报告方式见 [SECURITY.md](SECURITY.md)。
+
+## 支持项目
+
+如果 MacBoard 对你有帮助：
+
+- 在 GitHub 点一个 ⭐ Star：[northcity/MacBoard](https://github.com/northcity/MacBoard/stargazers)
+- 分享给需要的朋友
+- 通过 Issue 反馈问题，或提交 PR
 
 ## 许可证
 
