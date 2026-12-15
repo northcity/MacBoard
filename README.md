@@ -35,6 +35,8 @@
 
 应用未启用 App Sandbox，因为读取 IOKit、进程列表和 `nettop` 需要系统级访问。因此它不适合直接上架 Mac App Store。
 
+> 仓库目前只提供源码，没有预编译的 App/DMG；需要安装 Xcode 后构建。后续如果提供 Release，会放在 GitHub Releases。
+
 ## 构建与安装
 
 ```bash
