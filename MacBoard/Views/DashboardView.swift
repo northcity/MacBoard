@@ -36,15 +36,9 @@ struct DashboardView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        DashboardHeader(
-                            snapshot: model.monitor.snapshot,
-                            appearance: model.settings.appearance
-                        )
+                        DashboardHeader(monitor: model.monitor)
 
-                        HeroStrip(
-                            snapshot: model.monitor.snapshot,
-                            history: model.monitor.history
-                        )
+                        HeroStrip(monitor: model.monitor)
 
                         QuotaSection(quota: model.quota, settings: model.settings)
 
@@ -148,13 +142,12 @@ struct DashboardView: View {
                 let unit = max(0, (proxy.size.width - gap * 3) / 4)
 
                 HStack(spacing: gap) {
-                    CPUCard(snapshot: model.monitor.snapshot, history: model.monitor.history)
+                    CPUCard(monitor: model.monitor)
                         .frame(width: unit * 2 + gap)
-                    GPUCard(snapshot: model.monitor.snapshot, history: model.monitor.history)
+                    GPUCard(monitor: model.monitor)
                         .frame(width: unit)
                     MemoryCard(
-                        snapshot: model.monitor.snapshot,
-                        history: model.monitor.history,
+                        monitor: model.monitor,
                         isExpanded: expandedDetail == .memory,
                         onToggleDetail: { toggleDetail(.memory) }
                     )
@@ -166,8 +159,7 @@ struct DashboardView: View {
 
             if expandedDetail == .memory {
                 MemoryDetailPanel(
-                    apps: model.monitor.appMemory,
-                    totalUsed: model.monitor.snapshot.memory.used,
+                    monitor: model.monitor,
                     onClose: { toggleDetail(.memory) }
                 )
                 .id("memory-detail")
@@ -179,17 +171,16 @@ struct DashboardView: View {
                 let unit = max(0, (proxy.size.width - gap * 3) / 4)
 
                 HStack(spacing: gap) {
-                    DiskCard(snapshot: model.monitor.snapshot, history: model.monitor.history)
+                    DiskCard(monitor: model.monitor)
                         .frame(width: unit * 2 + gap)
                     NetworkCard(
-                        snapshot: model.monitor.snapshot,
-                        history: model.monitor.history,
+                        monitor: model.monitor,
                         isExpanded: expandedDetail == .network,
                         onToggleDetail: { toggleDetail(.network) }
                     )
                     .id("network-card")
                     .frame(width: unit)
-                    HealthCard(snapshot: model.monitor.snapshot)
+                    HealthCard(monitor: model.monitor)
                         .frame(width: unit)
                 }
             }
@@ -197,9 +188,7 @@ struct DashboardView: View {
 
             if expandedDetail == .network {
                 NetworkDetailPanel(
-                    apps: model.monitor.appNetwork,
-                    error: model.monitor.appNetworkError,
-                    sampledAt: model.monitor.appNetworkSampledAt,
+                    monitor: model.monitor,
                     onClose: { toggleDetail(.network) }
                 )
                 .id("network-detail")
@@ -211,9 +200,9 @@ struct DashboardView: View {
                 let unit = max(0, (proxy.size.width - gap * 3) / 4)
 
                 HStack(spacing: gap) {
-                    ProcessCard(snapshot: model.monitor.snapshot)
+                    ProcessCard(monitor: model.monitor)
                         .frame(width: unit * 2 + gap)
-                    DeviceCard(snapshot: model.monitor.snapshot)
+                    DeviceCard(monitor: model.monitor)
                         .frame(width: unit * 2 + gap)
                 }
             }
@@ -239,8 +228,7 @@ struct DashboardView: View {
 }
 
 private struct DashboardHeader: View {
-    var snapshot: SystemSnapshot
-    var appearance: AppAppearance
+    var monitor: SystemMonitor
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
@@ -267,11 +255,11 @@ private struct DashboardHeader: View {
                     .foregroundStyle(Ink.textPrimary)
 
                 HStack(spacing: 6) {
-                    Text(snapshot.hostName.isEmpty ? "本机" : snapshot.hostName)
+                    Text(monitor.hostName.isEmpty ? "本机" : monitor.hostName)
                     Text("·")
-                    Text(snapshot.chipName.isEmpty ? "Apple Silicon" : snapshot.chipName)
+                    Text(monitor.chipName.isEmpty ? "Apple Silicon" : monitor.chipName)
                     Text("·")
-                    Text(snapshot.osVersion)
+                    Text(monitor.osVersion)
                 }
                 .font(.label(11))
                 .foregroundStyle(Ink.textTertiary)
@@ -280,15 +268,15 @@ private struct DashboardHeader: View {
 
             Spacer(minLength: 12)
 
-            StatusPill(text: "已运行 \(Format.uptime(snapshot.uptime))", color: Accent.blue, showsDot: false)
-            StatusPill(text: snapshot.thermal.rawValue, color: thermalColor(snapshot.thermal))
+            StatusPill(text: "已运行 \(Format.uptime(monitor.uptime))", color: Accent.blue, showsDot: false)
+            StatusPill(text: monitor.thermal.rawValue, color: thermalColor(monitor.thermal))
 
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(Format.clock(context.date))
                         .font(.metric(22, weight: .medium))
                         .foregroundStyle(Ink.textPrimary)
-                    Text(dateLine(context.date))
+                    Text(Format.weekdayDate(context.date))
                         .font(.label(10.5))
                         .foregroundStyle(Ink.textTertiary)
                 }
@@ -296,13 +284,6 @@ private struct DashboardHeader: View {
             }
         }
         .padding(.horizontal, 2)
-    }
-
-    private func dateLine(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "EEE · M月d日"
-        return formatter.string(from: date)
     }
 
     private func thermalColor(_ thermal: ThermalSample) -> Color {
@@ -316,16 +297,15 @@ private struct DashboardHeader: View {
 }
 
 private struct HeroStrip: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
 
     var body: some View {
         HStack(spacing: 0) {
             MetricHero(
                 label: "CPU",
-                value: Format.percent(snapshot.cpu.totalUsage),
-                detail: "负载 \(String(format: "%.2f", snapshot.loadAverage.one))",
-                values: history.cpu,
+                value: Format.percent(monitor.cpu.totalUsage),
+                detail: "负载 \(String(format: "%.2f", monitor.loadAverage.one))",
+                values: monitor.cpuHistory,
                 color: Accent.cyan,
                 fixedMax: 1
             )
@@ -335,9 +315,9 @@ private struct HeroStrip: View {
 
             MetricHero(
                 label: "GPU",
-                value: snapshot.gpu.utilization.map { Format.percent($0) } ?? "—",
-                detail: snapshot.gpu.name.isEmpty ? "独立显卡" : shortGPUName,
-                values: history.gpu,
+                value: monitor.gpu.utilization.map { Format.percent($0) } ?? "—",
+                detail: monitor.gpu.name.isEmpty ? "独立显卡" : shortGPUName,
+                values: monitor.gpuHistory,
                 color: Accent.violet,
                 fixedMax: 1
             )
@@ -347,14 +327,14 @@ private struct HeroStrip: View {
 
             MetricHero(
                 label: "内存",
-                value: Format.bytes(snapshot.memory.used),
-                detail: "\(Format.percent(snapshot.memory.usage)) · \(Format.bytes(snapshot.memory.total))",
-                values: history.memory,
-                color: snapshot.memory.pressure == .normal
+                value: Format.bytes(monitor.memory.used),
+                detail: "\(Format.percent(monitor.memory.usage)) · \(Format.bytes(monitor.memory.total))",
+                values: monitor.memoryHistory,
+                color: monitor.memory.pressure == .normal
                     ? Accent.mint
-                    : (snapshot.memory.pressure == .warning ? Accent.amber : Accent.rose),
+                    : (monitor.memory.pressure == .warning ? Accent.amber : Accent.rose),
                 fixedMax: 1,
-                fraction: snapshot.memory.usage
+                fraction: monitor.memory.usage
             )
             .padding(.horizontal, 18)
 
@@ -362,14 +342,14 @@ private struct HeroStrip: View {
 
             MetricHero(
                 label: "磁盘",
-                value: snapshot.disk.primaryVolume.map { Format.bytes($0.used) } ?? "—",
-                detail: snapshot.disk.primaryVolume.map {
+                value: monitor.disk.primaryVolume.map { Format.bytes($0.used) } ?? "—",
+                detail: monitor.disk.primaryVolume.map {
                     "\(Format.percent($0.usage)) · \(Format.bytes($0.total))"
                 } ?? "无卷",
                 values: [],
-                color: Accent.forUsage(snapshot.disk.primaryVolume?.usage ?? 0),
+                color: Accent.forUsage(monitor.disk.primaryVolume?.usage ?? 0),
                 fixedMax: 1,
-                fraction: snapshot.disk.primaryVolume?.usage ?? 0
+                fraction: monitor.disk.primaryVolume?.usage ?? 0
             )
             .padding(.horizontal, 18)
 
@@ -377,9 +357,9 @@ private struct HeroStrip: View {
 
             MetricHero(
                 label: "网络",
-                value: Format.speed(snapshot.network.downloadBytesPerSecond),
-                detail: "↑ \(Format.speed(snapshot.network.uploadBytesPerSecond))",
-                values: history.networkDown,
+                value: Format.speed(monitor.network.downloadBytesPerSecond),
+                detail: "↑ \(Format.speed(monitor.network.uploadBytesPerSecond))",
+                values: monitor.networkDownHistory,
                 color: Accent.blue,
                 fixedMax: nil
             )
@@ -391,7 +371,7 @@ private struct HeroStrip: View {
     }
 
     private var shortGPUName: String {
-        snapshot.gpu.name
+        monitor.gpu.name
             .replacingOccurrences(of: "Apple ", with: "")
     }
 }

@@ -5,10 +5,17 @@ final class DiskReader {
     private var previousRead: UInt64?
     private var previousWrite: UInt64?
     private var previousDate: Date?
+    private var cachedVolumes: [VolumeInfo] = []
+    private var volumeSampleCount = 0
 
     func read() -> DiskSample {
         var sample = DiskSample()
-        sample.volumes = readVolumes()
+        // 卷容量不需要每 2 秒都枚举文件系统，约 10 秒刷新一次即可。
+        volumeSampleCount += 1
+        if cachedVolumes.isEmpty || volumeSampleCount % 5 == 1 {
+            cachedVolumes = readVolumes()
+        }
+        sample.volumes = cachedVolumes
         readThroughput(into: &sample)
         return sample
     }

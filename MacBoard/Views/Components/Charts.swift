@@ -8,75 +8,64 @@ struct Sparkline: View {
     var lineWidth: CGFloat = 1.6
 
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let maximum = max(fixedMax ?? values.max() ?? 1, 0.0001)
-            let points = points(in: size, maximum: maximum)
+        Canvas { context, size in
+            guard size.width > 0, size.height > 0 else { return }
 
-            ZStack {
-                if showsFill, points.count > 1 {
-                    fillPath(points, in: size)
-                        .fill(
-                            LinearGradient(
-                                colors: [color.opacity(0.24), color.opacity(0.015)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                }
+            let samples = values.isEmpty ? [0.0, 0.0] : values
+            let maximum = max(fixedMax ?? samples.max() ?? 1, 0.0001)
+            let count = max(samples.count, 2)
+            let step = samples.count > 1 ? size.width / CGFloat(count - 1) : 0
 
-                linePath(points)
-                    .stroke(
-                        LinearGradient(
-                            colors: [color.opacity(0.65), color],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                    )
+            var line = Path()
+            var points: [CGPoint] = []
+            points.reserveCapacity(samples.count)
 
-                if let last = points.last {
-                    Circle()
-                        .fill(color)
-                        .frame(width: 4, height: 4)
-                        .position(last)
+            for (index, value) in samples.enumerated() {
+                let normalized = min(1, max(0, value / maximum))
+                let point = CGPoint(
+                    x: CGFloat(index) * step,
+                    y: size.height - CGFloat(normalized) * size.height
+                )
+                points.append(point)
+                if index == 0 {
+                    line.move(to: point)
+                } else {
+                    line.addLine(to: point)
                 }
             }
-        }
-    }
 
-    private func points(in size: CGSize, maximum: Double) -> [CGPoint] {
-        guard size.width > 0, size.height > 0 else { return [] }
+            if showsFill, points.count > 1, let first = points.first, let last = points.last {
+                var fill = line
+                fill.addLine(to: CGPoint(x: last.x, y: size.height))
+                fill.addLine(to: CGPoint(x: first.x, y: size.height))
+                fill.closeSubpath()
+                context.fill(
+                    fill,
+                    with: .linearGradient(
+                        Gradient(colors: [color.opacity(0.24), color.opacity(0.015)]),
+                        startPoint: .zero,
+                        endPoint: CGPoint(x: 0, y: size.height)
+                    )
+                )
+            }
 
-        let values = values.isEmpty ? [0, 0] : values
-        let count = max(values.count, 2)
-        let step = values.count > 1 ? size.width / CGFloat(count - 1) : 0
-        return values.enumerated().map { index, value in
-            let normalized = min(1, max(0, value / maximum))
-            return CGPoint(
-                x: CGFloat(index) * step,
-                y: size.height - CGFloat(normalized) * size.height
+            context.stroke(
+                line,
+                with: .linearGradient(
+                    Gradient(colors: [color.opacity(0.65), color]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: size.width, y: 0)
+                ),
+                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
             )
-        }
-    }
 
-    private func linePath(_ points: [CGPoint]) -> Path {
-        var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: first)
-        for point in points.dropFirst() {
-            path.addLine(to: point)
+            if let last = points.last {
+                let dot = Path(
+                    ellipseIn: CGRect(x: last.x - 2, y: last.y - 2, width: 4, height: 4)
+                )
+                context.fill(dot, with: .color(color))
+            }
         }
-        return path
-    }
-
-    private func fillPath(_ points: [CGPoint], in size: CGSize) -> Path {
-        var path = linePath(points)
-        guard let last = points.last, let first = points.first else { return path }
-        path.addLine(to: CGPoint(x: last.x, y: size.height))
-        path.addLine(to: CGPoint(x: first.x, y: size.height))
-        path.closeSubpath()
-        return path
     }
 }
 
@@ -87,20 +76,28 @@ struct UsageBar: View {
     var track: Color = Ink.stroke
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width * min(1, max(0, value))
-            ZStack(alignment: .leading) {
-                Capsule().fill(track)
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [color.opacity(0.72), color],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: max(height, width))
-            }
+        Canvas { context, size in
+            guard size.width > 0, size.height > 0 else { return }
+
+            let radius = size.height / 2
+            let bounds = CGRect(origin: .zero, size: size)
+            let trackPath = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .path(in: bounds)
+            context.fill(trackPath, with: .color(track))
+
+            let fillWidth = max(size.height, size.width * min(1, max(0, value)))
+            var fillPath = Path()
+            fillPath.addRect(CGRect(x: 0, y: 0, width: fillWidth, height: size.height))
+
+            context.clip(to: trackPath)
+            context.fill(
+                fillPath,
+                with: .linearGradient(
+                    Gradient(colors: [color.opacity(0.72), color]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: fillWidth, y: 0)
+                )
+            )
         }
         .frame(height: height)
     }
@@ -140,7 +137,6 @@ struct StatusPill: View {
                 Circle()
                     .fill(color)
                     .frame(width: 5, height: 5)
-                    .shadow(color: color.opacity(0.7), radius: 3)
             }
             Text(text)
                 .font(.label(10.5, weight: .semibold))

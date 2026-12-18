@@ -46,16 +46,16 @@ https://github.com/northcity/MacBoard
 3. 双击打开，把 **MacBoard** 拖进 Applications
 4. 首次打开后按下面「配置 API 余额」填写自己的 Key
 
-当前 v1.0.0 直链（随版本更新，建议用 latest 页面）：
+当前 v1.0.1 直链（随版本更新，建议用 latest 页面）：
 
 ```
-https://github.com/northcity/MacBoard/releases/download/v1.0.0/MacBoard-1.0.0.dmg
+https://github.com/northcity/MacBoard/releases/download/v1.0.1/MacBoard-1.0.1.dmg
 ```
 
 如果 `/Applications` 没有写权限，可以拖到 `~/Applications`，或：
 
 ```bash
-hdiutil attach ~/Downloads/MacBoard-1.0.0.dmg
+hdiutil attach ~/Downloads/MacBoard-1.0.1.dmg
 ditto /Volumes/MacBoard/MacBoard.app ~/Applications/MacBoard.app
 hdiutil detach /Volumes/MacBoard
 ```

@@ -84,22 +84,61 @@ extension View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(Ink.stroke, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.07), radius: 14, y: 4)
     }
 }
 
 enum Format {
+    private static let byteFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .memory
+        return formatter
+    }()
+
+    private static let fileByteFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        formatter.allowedUnits = [.useGB, .useMB]
+        formatter.includesUnit = true
+        formatter.isAdaptive = true
+        return formatter
+    }()
+
+    private static let numberFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        return formatter
+    }()
+
+    private static let clockFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter
+    }()
+
+    private static let shortTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "EEE · M月d日"
+        return formatter
+    }()
+
     static func percent(_ fraction: Double, decimals: Int = 0) -> String {
         let value = min(1, max(0, fraction)) * 100
         return String(format: "%.\(decimals)f%%", value)
     }
 
     static func number(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
+        numberFormatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 
     static func compactMoney(_ value: Double, symbol: String = "¥") -> String {
@@ -132,7 +171,7 @@ enum Format {
     }
 
     static func bytes(_ value: UInt64) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .memory)
+        byteFormatter.string(fromByteCount: Int64(value))
     }
 
     static func bytes(_ value: Double) -> String {
@@ -155,17 +194,15 @@ enum Format {
     }
 
     static func clock(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "HH:mm:ss"
-        return formatter.string(from: date)
+        clockFormatter.string(from: date)
     }
 
     static func shortTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+        shortTimeFormatter.string(from: date)
+    }
+
+    static func weekdayDate(_ date: Date) -> String {
+        weekdayFormatter.string(from: date)
     }
 
     static func relative(_ date: Date) -> String {
@@ -177,11 +214,6 @@ enum Format {
     }
 
     static func bytesShort(_ value: UInt64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        formatter.allowedUnits = [.useGB, .useMB]
-        formatter.includesUnit = true
-        formatter.isAdaptive = true
-        return formatter.string(fromByteCount: Int64(value))
+        fileByteFormatter.string(fromByteCount: Int64(value))
     }
 }

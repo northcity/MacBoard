@@ -4,14 +4,16 @@ import SwiftUI
 // MARK: - 内存明细
 
 struct MemoryDetailPanel: View {
-    var apps: [AppMemoryUsage]
-    var totalUsed: UInt64
+    var monitor: SystemMonitor
     var onClose: () -> Void
 
     @State private var quitTarget: AppMemoryUsage?
     @State private var showQuitAlert = false
     @State private var quittingID: String?
     @State private var feedback: String?
+
+    private var apps: [AppMemoryUsage] { monitor.appMemory }
+    private var totalUsed: UInt64 { monitor.memory.used }
 
     private var maxMemory: UInt64 {
         max(1, apps.map(\.memoryBytes).max() ?? 1)
@@ -226,10 +228,12 @@ private struct MemoryDetailRow: View {
 // MARK: - 网络明细
 
 struct NetworkDetailPanel: View {
-    var apps: [AppNetworkUsage]
-    var error: String?
-    var sampledAt: Date?
+    var monitor: SystemMonitor
     var onClose: () -> Void
+
+    private var apps: [AppNetworkUsage] { monitor.appNetwork }
+    private var error: String? { monitor.appNetworkError }
+    private var sampledAt: Date? { monitor.appNetworkSampledAt }
 
     private var maxTotal: UInt64 {
         max(1, apps.map(\.totalBytes).max() ?? 1)

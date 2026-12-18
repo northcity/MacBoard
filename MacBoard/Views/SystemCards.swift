@@ -1,10 +1,9 @@
 import SwiftUI
 
 struct CPUCard: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
 
-    private var cpu: CPUSample { snapshot.cpu }
+    private var cpu: CPUSample { monitor.cpu }
 
     var body: some View {
         DashboardCard(
@@ -35,7 +34,7 @@ struct CPUCard: View {
                     .foregroundStyle(Ink.textTertiary)
             }
 
-            Sparkline(values: history.cpu, color: Accent.cyan, fixedMax: 1)
+            Sparkline(values: monitor.cpuHistory, color: Accent.cyan, fixedMax: 1)
                 .frame(height: 42)
 
             CoreGrid(cores: cpu.perCore, performanceCores: cpu.performanceCores)
@@ -50,7 +49,7 @@ struct CPUCard: View {
                 Text("负载")
                     .font(.label(10.5))
                     .foregroundStyle(Ink.textTertiary)
-                Text("\(String(format: "%.2f", snapshot.loadAverage.one)) / \(String(format: "%.2f", snapshot.loadAverage.five)) / \(String(format: "%.2f", snapshot.loadAverage.fifteen))")
+                Text("\(String(format: "%.2f", monitor.loadAverage.one)) / \(String(format: "%.2f", monitor.loadAverage.five)) / \(String(format: "%.2f", monitor.loadAverage.fifteen))")
                     .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Ink.textSecondary)
             }
@@ -104,10 +103,9 @@ private struct CoreGrid: View {
 }
 
 struct GPUCard: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
 
-    private var gpu: GPUSample { snapshot.gpu }
+    private var gpu: GPUSample { monitor.gpu }
 
     var body: some View {
         DashboardCard(
@@ -160,7 +158,7 @@ struct GPUCard: View {
                 LabeledBar(label: "Tiler", value: gpu.tilerUtilization ?? 0, color: Accent.violet.opacity(0.6))
             }
 
-            Sparkline(values: history.gpu, color: Accent.violet, fixedMax: 1)
+            Sparkline(values: monitor.gpuHistory, color: Accent.violet, fixedMax: 1)
                 .frame(height: 30)
 
             Spacer(minLength: 0)
@@ -190,12 +188,11 @@ private struct LabeledBar: View {
 }
 
 struct MemoryCard: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
     var isExpanded: Bool = false
     var onToggleDetail: (() -> Void)?
 
-    private var memory: MemorySample { snapshot.memory }
+    private var memory: MemorySample { monitor.memory }
 
     private var memoryColor: Color {
         switch memory.pressure {
@@ -262,7 +259,7 @@ struct MemoryCard: View {
                 )
             }
 
-            Sparkline(values: history.memory, color: Accent.mint, fixedMax: 1)
+            Sparkline(values: monitor.memoryHistory, color: Accent.mint, fixedMax: 1)
                 .frame(height: 26)
 
             Spacer(minLength: 0)
@@ -271,10 +268,9 @@ struct MemoryCard: View {
 }
 
 struct DiskCard: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
 
-    private var disk: DiskSample { snapshot.disk }
+    private var disk: DiskSample { monitor.disk }
     private var volume: VolumeInfo? { disk.primaryVolume }
 
     var body: some View {
@@ -357,7 +353,7 @@ struct DiskCard: View {
                     Text("读")
                         .font(.system(size: 8.5, weight: .semibold))
                         .foregroundStyle(Accent.amber)
-                    Sparkline(values: history.diskRead, color: Accent.amber)
+                    Sparkline(values: monitor.diskReadHistory, color: Accent.amber)
                         .frame(height: 22)
                 }
 
@@ -365,7 +361,7 @@ struct DiskCard: View {
                     Text("写")
                         .font(.system(size: 8.5, weight: .semibold))
                         .foregroundStyle(Accent.violet)
-                    Sparkline(values: history.diskWrite, color: Accent.violet)
+                    Sparkline(values: monitor.diskWriteHistory, color: Accent.violet)
                         .frame(height: 22)
                 }
             }
@@ -405,12 +401,11 @@ private struct VolumeRow: View {
 }
 
 struct NetworkCard: View {
-    var snapshot: SystemSnapshot
-    var history: MetricHistory
+    var monitor: SystemMonitor
     var isExpanded: Bool = false
     var onToggleDetail: (() -> Void)?
 
-    private var network: NetworkSample { snapshot.network }
+    private var network: NetworkSample { monitor.network }
 
     var body: some View {
         DashboardCard(
@@ -456,7 +451,7 @@ struct NetworkCard: View {
                     .foregroundStyle(Ink.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Sparkline(values: history.networkDown, color: Accent.blue, showsFill: false)
+                Sparkline(values: monitor.networkDownHistory, color: Accent.blue, showsFill: false)
                     .frame(height: 24)
             }
 
@@ -470,7 +465,7 @@ struct NetworkCard: View {
                     .foregroundStyle(Ink.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Sparkline(values: history.networkUp, color: Accent.cyan, showsFill: false)
+                Sparkline(values: monitor.networkUpHistory, color: Accent.cyan, showsFill: false)
                     .frame(height: 24)
             }
 
@@ -488,19 +483,19 @@ struct NetworkCard: View {
 }
 
 struct HealthCard: View {
-    var snapshot: SystemSnapshot
+    var monitor: SystemMonitor
 
     var body: some View {
         DashboardCard(
             title: "电源与温度",
-            subtitle: snapshot.battery == nil ? "桌面电源" : "智能电池",
+            subtitle: monitor.battery == nil ? "桌面电源" : "智能电池",
             symbol: "battery.75percent",
             accent: Accent.rose,
             trailing: {
-                StatusPill(text: snapshot.thermal.rawValue, color: thermalColor)
+                StatusPill(text: monitor.thermal.rawValue, color: thermalColor)
             }
         ) {
-            if let battery = snapshot.battery {
+            if let battery = monitor.battery {
                 HStack(spacing: 12) {
                     ZStack {
                         RingGauge(
@@ -564,9 +559,9 @@ struct HealthCard: View {
             Divider().overlay(Ink.stroke)
 
             VStack(spacing: 7) {
-                InfoRow(label: "热压力", value: snapshot.thermal.rawValue)
-                InfoRow(label: "内存压力", value: snapshot.memory.pressure.rawValue)
-                InfoRow(label: "已运行", value: Format.uptime(snapshot.uptime))
+                InfoRow(label: "热压力", value: monitor.thermal.rawValue)
+                InfoRow(label: "内存压力", value: monitor.memory.pressure.rawValue)
+                InfoRow(label: "已运行", value: Format.uptime(monitor.uptime))
             }
 
             Spacer(minLength: 0)
@@ -574,7 +569,7 @@ struct HealthCard: View {
     }
 
     private var thermalColor: Color {
-        switch snapshot.thermal {
+        switch monitor.thermal {
         case .nominal: return Accent.mint
         case .fair: return Accent.amber
         case .serious, .critical: return Accent.rose
@@ -590,7 +585,7 @@ struct HealthCard: View {
 }
 
 struct ProcessCard: View {
-    var snapshot: SystemSnapshot
+    var monitor: SystemMonitor
 
     var body: some View {
         DashboardCard(
@@ -611,7 +606,7 @@ struct ProcessCard: View {
             .foregroundStyle(Ink.textTertiary)
 
             VStack(spacing: 7) {
-                if snapshot.processes.isEmpty {
+                if monitor.processes.isEmpty {
                     HStack {
                         ProgressView()
                             .controlSize(.small)
@@ -622,7 +617,7 @@ struct ProcessCard: View {
                     }
                     .frame(height: 150)
                 } else {
-                    let topProcesses = Array(snapshot.processes.prefix(6))
+                    let topProcesses = Array(monitor.processes.prefix(6))
                     let maxCPU = max(0.01, topProcesses.map(\.cpuUsage).max() ?? 0.01)
 
                     ForEach(Array(topProcesses.enumerated()), id: \.element.id) { index, process in
@@ -680,7 +675,7 @@ private struct ProcessRow: View {
 }
 
 struct DeviceCard: View {
-    var snapshot: SystemSnapshot
+    var monitor: SystemMonitor
 
     private let columns = [
         GridItem(.flexible(), spacing: 16),
@@ -690,17 +685,17 @@ struct DeviceCard: View {
     var body: some View {
         DashboardCard(
             title: "设备与系统",
-            subtitle: snapshot.modelIdentifier,
+            subtitle: monitor.modelIdentifier,
             symbol: "laptopcomputer",
             accent: Accent.blue
         ) {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
-                DeviceStat(label: "芯片", value: snapshot.chipName)
-                DeviceStat(label: "内存", value: Format.bytes(snapshot.memory.total))
-                DeviceStat(label: "系统", value: snapshot.osVersion)
-                DeviceStat(label: "主机名", value: snapshot.hostName.isEmpty ? "—" : snapshot.hostName)
-                DeviceStat(label: "运行时间", value: Format.uptime(snapshot.uptime))
-                DeviceStat(label: "负载 1 分钟", value: String(format: "%.2f", snapshot.loadAverage.one))
+                DeviceStat(label: "芯片", value: monitor.chipName)
+                DeviceStat(label: "内存", value: Format.bytes(monitor.memory.total))
+                DeviceStat(label: "系统", value: monitor.osVersion)
+                DeviceStat(label: "主机名", value: monitor.hostName.isEmpty ? "—" : monitor.hostName)
+                DeviceStat(label: "运行时间", value: Format.uptime(monitor.uptime))
+                DeviceStat(label: "负载 1 分钟", value: String(format: "%.2f", monitor.loadAverage.one))
             }
 
             Divider().overlay(Ink.stroke)
@@ -708,25 +703,25 @@ struct DeviceCard: View {
             HStack(spacing: 10) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(snapshot.memory.pressure == .normal ? Accent.mint : Accent.amber)
+                        .fill(monitor.memory.pressure == .normal ? Accent.mint : Accent.amber)
                         .frame(width: 5, height: 5)
-                    Text("内存 \(snapshot.memory.pressure.rawValue)")
+                    Text("内存 \(monitor.memory.pressure.rawValue)")
                         .font(.label(10))
                         .foregroundStyle(Ink.textSecondary)
                 }
 
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(snapshot.thermal == .nominal ? Accent.mint : Accent.amber)
+                        .fill(monitor.thermal == .nominal ? Accent.mint : Accent.amber)
                         .frame(width: 5, height: 5)
-                    Text("热压力 \(snapshot.thermal.rawValue)")
+                    Text("热压力 \(monitor.thermal.rawValue)")
                         .font(.label(10))
                         .foregroundStyle(Ink.textSecondary)
                 }
 
                 Spacer()
 
-                Text(snapshot.battery == nil ? "桌面电源" : "内置电池")
+                Text(monitor.battery == nil ? "桌面电源" : "内置电池")
                     .font(.label(10))
                     .foregroundStyle(Ink.textTertiary)
             }
